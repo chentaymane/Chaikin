@@ -154,6 +154,30 @@ mod tests {
     }
 
     #[test]
+    fn test_empty_points() {
+        let points = vec![];
+
+        assert!(chaikin(&points).is_empty());
+    }
+
+    #[test]
+    fn test_one_point() {
+        let points = vec![vec2(10.0, 20.0)];
+
+        assert_eq!(chaikin(&points), points);
+    }
+
+    #[test]
+    fn test_two_points() {
+        let points = vec![
+            vec2(0.0, 0.0),
+            vec2(100.0, 100.0),
+        ];
+
+        assert_eq!(chaikin(&points), points);
+    }
+
+    #[test]
     fn test_endpoints_stay_fixed_after_seven_passes() {
         let start = vec2(0.0, 0.0);
         let end = vec2(100.0, 100.0);
