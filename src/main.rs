@@ -29,6 +29,10 @@ async fn main() {
     let mut points: Vec<Vec2> = Vec::new();
     let mut curve: Vec<Vec2> = Vec::new();
 
+    let mut running = false;
+    let mut step = 0;
+    let mut timer = 0.0;
+
     loop {
         clear_background(BLACK);
 
@@ -43,7 +47,34 @@ async fn main() {
 
             points.push(vec2(x, y));
 
+            running = false;
+            step = 0;
             curve = points.clone();
+        }
+
+        // Start animation
+        if is_key_pressed(KeyCode::Enter) && !points.is_empty() {
+            curve = points.clone();
+            step = 0;
+            timer = 0.0;
+            running = points.len() > 2;
+        }
+
+        // Animate Chaikin's algorithm
+        if running {
+            timer += get_frame_time();
+
+            if timer >= 0.5 {
+                timer = 0.0;
+
+                if step == 7 {
+                    curve = points.clone();
+                    step = 0;
+                } else {
+                    curve = chaikin(&curve);
+                    step += 1;
+                }
+            }
         }
 
         // Draw control points
@@ -63,8 +94,13 @@ async fn main() {
 
         // Display instructions
         draw_text(
-            "Left click: Add point | Esc: Quit",
+            "Left click: Add point | Enter: Start | Esc: Quit",
             10.0, 25.0, 20.0, WHITE,
+        );
+
+        draw_text(
+            &format!("Step: {}/7", step),
+            10.0, 50.0, 20.0, WHITE,
         );
 
         next_frame().await;
