@@ -106,3 +106,80 @@ async fn main() {
         next_frame().await;
     }
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_coordinates() {
+        let points = vec![
+            vec2(0.0, 0.0),
+            vec2(100.0, 0.0),
+            vec2(100.0, 100.0),
+        ];
+
+        let result = chaikin(&points);
+
+        assert_eq!(
+            result,
+            vec![
+                points[0],
+                vec2(25.0, 0.0),
+                vec2(75.0, 0.0),
+                vec2(100.0, 25.0),
+                vec2(100.0, 75.0),
+                points[2],
+            ],
+        );
+    }
+
+    #[test]
+    fn test_number_of_points() {
+        let mut points = vec![
+            vec2(0.0, 0.0),
+            vec2(100.0, 100.0),
+            vec2(200.0, 0.0),
+            vec2(300.0, 100.0),
+        ];
+
+        for _ in 0..7 {
+            let n = points.len();
+
+            points = chaikin(&points);
+
+            assert_eq!(points.len(), 2 * n);
+        }
+    }
+
+    #[test]
+    fn test_endpoints_stay_fixed_after_seven_passes() {
+        let start = vec2(0.0, 0.0);
+        let end = vec2(100.0, 100.0);
+        let mut curve = vec![start, vec2(100.0, 0.0), end];
+
+        for step in 1..=7 {
+            curve = chaikin(&curve);
+            assert_eq!(curve.first().copied(), Some(start), "step {step}: start");
+            assert_eq!(curve.last().copied(), Some(end), "step {step}: end");
+        }
+    }
+
+    #[test]
+    fn test_straight_line_stays_in_place() {
+        let start = vec2(0.0, 20.0);
+        let end = vec2(100.0, 20.0);
+        let mut curve = vec![start, vec2(50.0, 20.0), end];
+
+        for _ in 0..7 {
+            curve = chaikin(&curve);
+        }
+
+        assert_eq!(curve.first().copied(), Some(start));
+        assert_eq!(curve.last().copied(), Some(end));
+        assert!(curve.iter().all(|p| (p.y - 20.0).abs() < 0.0001));
+        let length: f32 = curve.windows(2).map(|pair| pair[0].distance(pair[1])).sum();
+        assert!((length - 100.0).abs() < 0.0001);
+    }
+}
