@@ -24,7 +24,16 @@ pub fn chaikin(points: &[Vec2]) -> Vec<Vec2> {
     result
 }
 
-#[macroquad::main("Chaikin Algorithm")]
+fn window_conf() -> Conf {
+    Conf {
+        window_title: "Chaikin Algorithm".to_owned(),
+        // On X11, fullscreen itself removes the manual resize controls.
+        fullscreen: true,
+        ..Default::default()
+    }
+}
+
+#[macroquad::main(window_conf)]
 async fn main() {
     let mut points: Vec<Vec2> = Vec::new();
     let mut curve: Vec<Vec2> = Vec::new();
@@ -32,6 +41,8 @@ async fn main() {
     let mut running = false;
     let mut step = 0;
     let mut timer = 0.0;
+    let mut window_size = (screen_width(), screen_height());
+    let mut pending_point = None;
 
     loop {
         clear_background(BLACK);
@@ -41,12 +52,26 @@ async fn main() {
             break;
         }
 
-        // Add control points
-        if is_mouse_button_pressed(MouseButton::Left) {
+        // Add a point only when a canvas click finishes without a resize.
+        let size = (screen_width(), screen_height());
+        if size != window_size {
+            window_size = size;
+            pending_point = None;
+        } else if is_mouse_button_pressed(MouseButton::Left) {
             let (x, y) = mouse_position();
+            // Leave the window's resize edges out of the drawing area.
+            let margin = 8.0;
+            let inside = x >= margin
+                && x < size.0 - margin
+                && y >= margin
+                && y < size.1 - margin;
+            pending_point = inside.then_some(vec2(x, y));
+        }
 
-            points.push(vec2(x, y));
-
+        if is_mouse_button_released(MouseButton::Left)
+            && let Some(point) = pending_point.take()
+        {
+            points.push(point);
             running = false;
             step = 0;
             curve = points.clone();
